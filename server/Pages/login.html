@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f7f2">
+<meta name="robots" content="noindex">
+<title>Entrar — Cabe no Bolso</title>
+<link rel="stylesheet" href="/auth.css">
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <div class="brand"><span class="mark">✓</span>Cabe no Bolso</div>
+  </header>
+  <main class="card">
+    <h1>Entrar</h1>
+    <p class="lead">Use o email da compra e a sua senha.</p>
+    <form id="form">
+      <label class="field-label" for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="username" inputmode="email" required>
+      <label class="field-label" for="senha">Senha</label>
+      <input id="senha" name="senha" type="password" autocomplete="current-password" required>
+      <button class="primary" type="submit">Entrar</button>
+    </form>
+    <div class="calm" id="aviso" hidden>
+      <p id="aviso-texto"></p>
+    </div>
+    <div class="links">
+      <a href="/criar-senha.html">Primeiro acesso? Crie sua senha</a>
+      <a href="#" data-comprar>Comprar acesso</a>
+    </div>
+    <!-- TODO: recuperar senha por email -->
+    <p class="hint">Esqueceu a senha? Fale com o suporte.</p>
+  </main>
+  <footer>Uma ajuda para comparar e planejar. A escolha é sempre sua.</footer>
+</div>
+<script>
+const aviso = document.getElementById('aviso');
+const avisoTexto = document.getElementById('aviso-texto');
+const form = document.getElementById('form');
+const botao = form.querySelector('button');
+
+function mostrar(texto) {
+  avisoTexto.textContent = texto;
+  aviso.hidden = false;
+}
+
+const params = new URLSearchParams(location.search);
+if (params.get('aviso') === 'inativo') {
+  mostrar('Esta compra não está mais ativa. Se houve reembolso ou contestação, o acesso fica bloqueado.');
+}
+
+fetch('/api/config').then(r => r.json()).then(c => {
+  if (!c.comprarUrl) return;
+  document.querySelectorAll('[data-comprar]').forEach(a => { a.href = c.comprarUrl; });
+}).catch(() => {});
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  aviso.hidden = true;
+  botao.disabled = true;
+  try {
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({
+        email: document.getElementById('email').value,
+        senha: document.getElementById('senha').value
+      })
+    });
+    if (res.ok) {
+      location.href = '/';
+      return;
+    }
+    const data = await res.json().catch(() => ({}));
+    mostrar(data.mensagem || 'Não foi possível entrar. Tente de novo.');
+  } catch (e) {
+    mostrar('Não foi possível entrar. Tente de novo.');
+  } finally {
+    botao.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
