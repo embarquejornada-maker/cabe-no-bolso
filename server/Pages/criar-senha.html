@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f7f2">
+<meta name="robots" content="noindex">
+<title>Crie sua senha — Cabe no Bolso</title>
+<link rel="stylesheet" href="/auth.css">
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <div class="brand"><span class="mark">✓</span>Cabe no Bolso</div>
+  </header>
+  <main class="card">
+    <h1>Crie sua senha</h1>
+    <p class="lead">Se você já comprou, use o email da compra no Mercado Pago.</p>
+    <form id="form">
+      <label class="field-label" for="email">Email da compra</label>
+      <input id="email" name="email" type="email" autocomplete="username" inputmode="email" required>
+      <label class="field-label" for="senha">Senha</label>
+      <input id="senha" name="senha" type="password" autocomplete="new-password" minlength="8" required>
+      <label class="field-label" for="senhaDeNovo">Repita a senha</label>
+      <input id="senhaDeNovo" name="senhaDeNovo" type="password" autocomplete="new-password" minlength="8" required>
+      <button class="primary" type="submit">Criar senha</button>
+    </form>
+    <div class="calm" id="aviso" hidden>
+      <p id="aviso-texto"></p>
+      <a href="#" data-comprar id="comprar-aviso" hidden>Comprar acesso</a>
+    </div>
+    <div class="links">
+      <a href="/login.html">Já tem senha? Entrar</a>
+      <a href="#" data-comprar>Comprar acesso</a>
+    </div>
+    <p class="hint">A senha fica só com você. Use pelo menos 8 caracteres.</p>
+  </main>
+  <footer>Uma ajuda para comparar e planejar. A escolha é sempre sua.</footer>
+</div>
+<script>
+const aviso = document.getElementById('aviso');
+const avisoTexto = document.getElementById('aviso-texto');
+const comprarAviso = document.getElementById('comprar-aviso');
+const form = document.getElementById('form');
+const botao = form.querySelector('button');
+
+function aplicarCompra(url) {
+  if (!url) return;
+  document.querySelectorAll('[data-comprar]').forEach(a => { a.href = url; });
+}
+
+fetch('/api/config').then(r => r.json()).then(c => aplicarCompra(c.comprarUrl)).catch(() => {});
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  aviso.hidden = true;
+  comprarAviso.hidden = true;
+  botao.disabled = true;
+  try {
+    const res = await fetch('/api/criar-senha', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({
+        email: document.getElementById('email').value,
+        senha: document.getElementById('senha').value,
+        senhaDeNovo: document.getElementById('senhaDeNovo').value
+      })
+    });
+    if (res.ok) {
+      location.href = '/';
+      return;
+    }
+    const data = await res.json().catch(() => ({}));
+    avisoTexto.textContent = data.mensagem || 'Não foi possível criar a senha. Tente de novo.';
+    comprarAviso.hidden = !data.mostrarCompra;
+    aviso.hidden = false;
+  } catch (e) {
+    avisoTexto.textContent = 'Não foi possível criar a senha. Tente de novo.';
+    aviso.hidden = false;
+  } finally {
+    botao.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

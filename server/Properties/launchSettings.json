@@ -1,0 +1,13 @@
+{
+  "profiles": {
+    "CabeNoBolso": {
+      "commandName": "Project",
+      "applicationUrl": "http://127.0.0.1:5080",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "DEV_FAKE_PURCHASES": "teste@exemplo.com",
+        "COMPRAR_URL": "https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=EXEMPLO"
+      }
+    }
+  }
+}
